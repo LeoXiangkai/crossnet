@@ -1,0 +1,81 @@
+---
+import "~/styles/global.css";
+
+interface Props {
+  title: string;
+  description: string;
+  canonical?: string;
+  wide?: boolean;
+}
+
+const { title, description, canonical, wide = false } = Astro.props;
+const pageUrl = canonical ?? new URL(Astro.url.pathname, Astro.site).toString();
+const fullTitle = title === "CrossNet 跨境网络体检"
+  ? title
+  : `${title} - CrossNet 跨境网络体检`;
+
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const navItems = [
+  { href: "/", label: "CrossNet", brand: true },
+  { href: "/faq", label: "FAQ" },
+  { href: "/guides/international-link-explained", label: "为什么慢" },
+  { href: "/guides/youtube-buffering-why", label: "视频" },
+  { href: "/guides/chatgpt-slow-cn", label: "AI 工具" },
+  { href: "/guides/gaming-international-server", label: "外服游戏" },
+  { href: "/about", label: "关于" },
+];
+const isActive = (href: string) =>
+  href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={pageUrl} />
+    <meta name="robots" content="index, follow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="google-adsense-account" content="ca-pub-4449948043133958" />
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4449948043133958" crossorigin="anonymous"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <nav class="site-nav">
+        {navItems.map((item) => (
+          <a
+            href={item.href}
+            class:list={[
+              "nav-link",
+              { brand: item.brand, active: isActive(item.href) },
+            ]}
+            aria-current={isActive(item.href) ? "page" : undefined}
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+    </header>
+
+    <main>
+      {wide ? <slot /> : <div class="reading-inner"><slot /></div>}
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 8px;">
+          <a href="/privacy">隐私政策</a>
+          <a href="/terms">服务条款</a>
+          <a href="/contact">联系方式</a>
+          <a href="/faq">FAQ</a>
+        </div>
+        <div>测速结果反映你访问海外节点的真实速度，受跨境链路、运营商、节点距离等因素影响，仅供参考。</div>
+      </div>
+    </footer>
+  </body>
+</html>

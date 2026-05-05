@@ -1,0 +1,67 @@
+---
+import Base from "~/layouts/Base.astro";
+const lastUpdate = "2026-05-05";
+---
+<Base
+  title="隐私政策"
+  description="CrossNet 隐私政策：测速数据本地处理不上传、Cloudflare 基础访问日志、Google AdSense cookie、ipapi.co 第三方服务说明。"
+>
+  <h1>隐私政策</h1>
+  <p style="color: var(--c-text-soft); font-size: 13px;">最后更新：{lastUpdate}</p>
+
+  <h2>一、我们不收集什么</h2>
+  <p>
+    本站测速产生的所有数据——包括 Ping 节点延迟样本、下载带宽、抖动、复制按钮生成的结果文本——
+    完全在你本地浏览器内处理，<strong>不会上传到任何服务器</strong>。
+    我们没有数据库保存这些信息，离开页面后数据即从内存释放。
+  </p>
+
+  <h2>二、本站会触发的网络请求</h2>
+  <p>测速过程中，你的浏览器会向以下第三方域名发起请求：</p>
+  <ul>
+    <li><strong>测速节点的 favicon.ico</strong>：用于测量延迟，包括 google.com / cloudflare.com / amazon.co.jp / bbc.co.uk / shopee.sg / hkjc.com / baidu.com / aliyun.com 等。这些是普通公开的网站资源请求。</li>
+    <li><strong>speed.cloudflare.com</strong>：用于下载测试包（25 MB），是 Cloudflare 提供的公开测速端点。</li>
+    <li><strong>ipwho.is</strong>：用于查询你的出口 IP 与 ISP 信息（免费公开 API）。如果失败，本站会显示"未知"，不影响主测速功能。</li>
+  </ul>
+  <p>
+    这些请求按相应站点的隐私政策处理。我们不会把测速结果回传给任何这些第三方。
+  </p>
+
+  <h2>三、我们会接触到的有限信息</h2>
+  <ol>
+    <li>
+      <strong>访问日志</strong>：托管平台 Cloudflare Pages 会按其默认策略记录基础访问日志（IP、访问时间、UA、来源页），
+      用于安全和性能分析。我们本身不主动记录或导出这些日志。
+    </li>
+    <li>
+      <strong>广告 cookie</strong>：本站使用 Google AdSense 投放广告，AdSense 可能在你的浏览器中设置 cookie 以提供个性化或非个性化广告。具体规则参见
+      <a href="https://policies.google.com/technologies/ads" rel="nofollow noopener">Google 广告政策</a>。
+      你可以通过浏览器设置或
+      <a href="https://www.google.com/settings/ads" rel="nofollow noopener">Google 广告设置</a>关闭个性化广告。
+    </li>
+  </ol>
+
+  <h2>四、Cookie 使用</h2>
+  <p>
+    本站自身不使用第一方 cookie 跟踪用户。你看到的 cookie 主要来自 Google AdSense 等第三方服务。
+    你可以通过浏览器隐私设置随时清除或阻止这些 cookie，这不会影响本站测速核心功能。
+  </p>
+
+  <h2>五、欧盟 / 英国 / 瑞士用户的同意管理</h2>
+  <p>
+    若你身处欧洲经济区（EEA）、英国或瑞士，首次访问本站时会看到 Google 认证的同意管理平台（CMP）弹出的 cookie 同意条，
+    你可以选择"同意""不同意"或点击"管理"自定义偏好。
+    选择"不同意"后，AdSense 仍可能展示非个性化广告，但不会用 cookie 关联你的浏览历史用于广告定向。
+  </p>
+
+  <h2>六、儿童隐私</h2>
+  <p>本站不针对 13 岁以下儿童，也不刻意收集儿童信息。</p>
+
+  <h2>七、政策变更</h2>
+  <p>
+    若本政策更新，我们会修改本页顶部的"最后更新"日期。重大变更会在首页提示。
+  </p>
+
+  <h2>八、联系</h2>
+  <p>对隐私政策有疑问，请通过 <a href="/contact">联系方式</a> 与我们沟通。</p>
+</Base>

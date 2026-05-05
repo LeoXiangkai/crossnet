@@ -1,0 +1,158 @@
+---
+import Base from "~/layouts/Base.astro";
+---
+<Base
+  title="跨境视频会议（Zoom / Teams / Google Meet）卡顿排查与优化"
+  description="远程办公、外企内部会议、海外客户沟通全靠视频会议，但跨境通话总是卡顿。本文帮你诊断网络瓶颈并给出具体优化清单。"
+>
+  <h1>跨境视频会议卡顿排查与优化</h1>
+  <p style="color: var(--c-text-soft); font-size: 14px;">
+    阅读时间约 7 分钟。适用于 Zoom、Microsoft Teams、Google Meet、Webex 等主流跨境视频会议工具。
+  </p>
+
+  <h2>一、视频会议对网络的硬性要求</h2>
+  <p>各家服务公布的最低带宽建议大同小异，参考值如下（双向）：</p>
+  <table style="margin: 12px 0;">
+    <thead>
+      <tr><th>场景</th><th>最低</th><th>推荐</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1 对 1 视频通话（720p）</td><td>1.2 Mbps</td><td>3 Mbps</td></tr>
+      <tr><td>多人会议（720p）</td><td>2 Mbps</td><td>4 Mbps</td></tr>
+      <tr><td>HD 1080p 视频</td><td>3 Mbps</td><td>5 Mbps</td></tr>
+      <tr><td>屏幕共享 + 视频</td><td>3 Mbps</td><td>6 Mbps</td></tr>
+      <tr><td>大屏 4K 视频会议</td><td>10 Mbps</td><td>15 Mbps</td></tr>
+    </tbody>
+  </table>
+  <p>
+    带宽常常不是真正的瓶颈——更关键的是<strong>延迟</strong>和<strong>抖动</strong>。
+    跨境视频会议体验差的人，往往不是带宽不够，而是延迟到 300+ ms、抖动 100+ ms。
+  </p>
+
+  <h2>二、视频会议的延迟分级</h2>
+  <table style="margin: 12px 0;">
+    <thead>
+      <tr><th>单向延迟</th><th>体验</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>&lt; 150 ms</td><td>近乎面对面，几乎察觉不到对话延迟</td></tr>
+      <tr><td>150-300 ms</td><td>能感觉到"对方稍慢一拍"，但会议正常进行</td></tr>
+      <tr><td>300-500 ms</td><td>明显抢话 / 对话错开，需要刻意暂停几秒等对方反应</td></tr>
+      <tr><td>&gt; 500 ms</td><td>会议沟通效率显著下降，应考虑换网络环境</td></tr>
+    </tbody>
+  </table>
+  <p>
+    本工具测出的是双向 RTT（去回往返），单向延迟约等于 RTT 的一半。
+    跨境会议常用美西 / 欧洲服务器，到美西 ping 200 ms 意味着单向 100 ms，对话体验通常可接受。
+  </p>
+
+  <h2>三、抖动比延迟更重要</h2>
+  <p>
+    视频会议有抗延迟的缓冲算法（jitter buffer），可以容忍稳定的高延迟。
+    但抖动会击穿缓冲：缓冲设小了不抗抖动，设大了又增加感知延迟。所以：
+  </p>
+  <ul>
+    <li><strong>平均 200 ms + 抖动 5 ms</strong>：缓冲设 30 ms 即可，体验流畅</li>
+    <li><strong>平均 200 ms + 抖动 80 ms</strong>：缓冲要 200+ ms 才不卡，等于把所有人体验拉低</li>
+  </ul>
+  <p>
+    会议软件检测到高抖动时，会主动降低视频码率甚至关闭高清，先保通话。
+    这就是为什么"抖动一上来，画面立刻马赛克"。
+  </p>
+
+  <h2>四、用 CrossNet 跑一次会前体检</h2>
+  <p>
+    会议前 5 分钟用 <a href="/">CrossNet 主页</a> 测一次，按下表判读：
+  </p>
+  <table style="margin: 12px 0;">
+    <thead>
+      <tr><th>美西 / 欧洲 ping</th><th>抖动</th><th>下载</th><th>会议预期</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>&lt; 200 ms</td><td>&lt; 30 ms</td><td>≥ 5 Mbps</td><td>1080p 视频会议流畅</td></tr>
+      <tr><td>200-300 ms</td><td>&lt; 50 ms</td><td>≥ 3 Mbps</td><td>720p 流畅，1080p 偶有卡顿</td></tr>
+      <tr><td>300-500 ms</td><td>50-100 ms</td><td>≥ 2 Mbps</td><td>语音通话可，视频会自动降到 360p</td></tr>
+      <tr><td>&gt; 500 ms 或抖动 &gt; 100 ms</td><td>—</td><td>—</td><td>建议改电话 / 调整时段 / 换网络</td></tr>
+    </tbody>
+  </table>
+
+  <h2>五、会议软件的智能选区</h2>
+  <p>
+    主流软件都有"自动选服务器最近 region"的逻辑，但<strong>实际选得未必最优</strong>。
+    举几个例子：
+  </p>
+  <ul>
+    <li>Zoom 默认会选用户加入的会议主持人所在 region。如果主持人在美国，所有参会者都连美西，对国内用户极不友好。
+      Zoom 客户端可以在 Settings → Profile → Data Center 手动指定优先 region（部分账号开放）。
+    </li>
+    <li>Google Meet 优先选 Google 自己边缘 PoP，国内用户常落到日本 / 香港，已经是较优。</li>
+    <li>Microsoft Teams 走 Azure 边缘，国内用户也常落到日本 / 香港。</li>
+  </ul>
+  <p>
+    用 CrossNet 看一下你到日本 vs 美西哪个 ping 更低，会议前如果能让组织者选你这边更近的 region，体验会显著改善。
+  </p>
+
+  <h2>六、会议中卡顿的快速排查清单</h2>
+  <ol>
+    <li>
+      <strong>关掉视频，只保留语音</strong>：视频码率比语音高 10 倍以上，临时降级是最直接的解法。
+    </li>
+    <li>
+      <strong>退出屏幕共享</strong>：屏幕共享对带宽和延迟都更敏感，临时停掉看下是否好转。
+    </li>
+    <li>
+      <strong>切到有线网络</strong>：Wi-Fi 抖动天然比有线大，重要会议尽量插网线。
+    </li>
+    <li>
+      <strong>关闭后台占带宽的应用</strong>：网盘同步、自动更新、家中 IoT 设备升级，都可能在你会议时悄悄占带宽。
+    </li>
+    <li>
+      <strong>让其他家人 / 同事暂停高带宽活动</strong>：4K 视频、大文件下载、其他视频会议同时跑会互相挤压。
+    </li>
+    <li>
+      <strong>关闭浏览器后台标签页</strong>：某些标签页（如自动播放视频）会持续占国际出口。
+    </li>
+    <li>
+      <strong>临时拨打电话作为后备</strong>：所有主流会议软件都支持电话拨入，跨境通话费虽贵但能保证沟通。
+    </li>
+  </ol>
+
+  <h2>七、长期改善方向</h2>
+  <ul>
+    <li>
+      <strong>定期测速建立基线</strong>：用 CrossNet 在工作时段记录几天，找到自己网络的"稳定窗口"。
+      安排重要会议时主动避开拥塞时段。
+    </li>
+    <li>
+      <strong>路由器升级</strong>：5GHz Wi-Fi 6 或 Wi-Fi 7 比 2.4GHz 抖动小一个数量级。
+      老路由器是被忽视最严重的瓶颈。
+    </li>
+    <li>
+      <strong>家用宽带选 IPv6</strong>：部分 ISP 的 IPv6 出口比 IPv4 出口更通畅。
+      会议软件大都支持 IPv6 优先。
+    </li>
+    <li>
+      <strong>办公室 / 家里双备份</strong>：电信 + 移动两条宽带，跨境质量经常不同步，重要会议在测速更优的那条上跑。
+    </li>
+    <li>
+      <strong>选支持亚洲 region 的会议工具</strong>：长期跨境协作的团队，可以推动 IT 切到 Zoom / Teams 的亚洲区。
+    </li>
+  </ul>
+
+  <h2>八、什么时候应该改成异步沟通</h2>
+  <p>
+    如果你定期发现网络条件就是不允许稳定的跨境视频会议，与其每次硬撑，不如把部分会议改成异步：
+  </p>
+  <ul>
+    <li>录屏 + 文字说明 + 异步评论（Loom、飞书录屏、Notion）</li>
+    <li>共享文档迭代代替会议讨论（Google Docs、Notion 评论流）</li>
+    <li>每周固定异步同步（Slack 内一段长文 + 关键人确认）</li>
+  </ul>
+  <p>
+    跨境团队体验最好的，往往是"60% 异步 + 30% 文字会议 + 10% 视频会议"的组合，而不是把所有讨论都搬上视频。
+  </p>
+
+  <p style="font-size: 13px; color: var(--c-text-soft); margin-top: 32px;">
+    本文为 CrossNet 原创内容。文中提到的服务名称归各自公司所有。测速结果仅供参考。
+  </p>
+</Base>

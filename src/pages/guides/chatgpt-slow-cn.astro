@@ -1,0 +1,136 @@
+---
+import Base from "~/layouts/Base.astro";
+---
+<Base
+  title="ChatGPT / Claude / Gemini 在中国为什么慢、怎么测、怎么判断"
+  description="对话延迟高、流式回复一卡一卡、长 prompt 经常断连？AI 工具的跨境网络瓶颈与诊断方法。"
+>
+  <h1>AI 工具在中国为什么慢：诊断与判断指南</h1>
+  <p style="color: var(--c-text-soft); font-size: 14px;">
+    阅读时间约 6 分钟。涉及 ChatGPT、Claude、Gemini 等以美国为主要服务区的 AI 工具。
+  </p>
+
+  <h2>一、AI 工具对网络的特殊要求</h2>
+  <p>
+    与浏览网页或看视频不同，AI 工具对网络有<strong>三个独特</strong>的要求：
+  </p>
+  <ol>
+    <li>
+      <strong>持续的低延迟</strong>：对话型 AI 用流式响应（SSE / WebSocket），
+      模型每生成几个 token 就要推一次给你。任何一段网络卡顿都会变成"打字机暂停"。
+    </li>
+    <li>
+      <strong>长连接稳定性</strong>：长 prompt 或长回答可能一次会话持续几十秒甚至几分钟，
+      期间任何一次连接中断都会让回答中途断掉。
+    </li>
+    <li>
+      <strong>抖动敏感度高</strong>：相比平均延迟，<strong>抖动</strong>的影响更大。
+      平均 200 ms 但抖动 30 ms 的网络，体验比平均 300 ms 但抖动 5 ms 的网络<em>更差</em>。
+    </li>
+  </ol>
+  <p>
+    所以测 AI 工具的网络，不能只看下载带宽，要重点看<strong>美西延迟 + 抖动</strong>。
+  </p>
+
+  <h2>二、用 CrossNet 测一次</h2>
+  <p>
+    打开 <a href="/">CrossNet 主页</a>跑一次完整测速，重点关注两个指标：
+  </p>
+  <ul>
+    <li><strong>美西 Google / Cloudflare 节点的 ping 中位数</strong></li>
+    <li><strong>这两个节点的抖动（标准差）</strong></li>
+  </ul>
+  <p>
+    （ChatGPT 主服务器在美国，Gemini 也在美国，Claude 主区域同样在美国，所以美西节点的延迟最具代表性。）
+  </p>
+
+  <h2>三、判读表</h2>
+  <table style="margin: 12px 0;">
+    <thead>
+      <tr><th>美西 ping</th><th>抖动</th><th>体验预期</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>&lt; 200 ms</td><td>&lt; 20 ms</td><td>流式输出非常顺，几乎感觉不到延迟</td></tr>
+      <tr><td>200-300 ms</td><td>&lt; 50 ms</td><td>对话流畅，长回答偶尔会有 1-2 秒停顿</td></tr>
+      <tr><td>300-500 ms</td><td>50-100 ms</td><td>明显感到打字机一卡一卡，长 prompt 偶尔超时</td></tr>
+      <tr><td>&gt; 500 ms</td><td>&gt; 100 ms</td><td>体验差，长回答容易中断，需要重试</td></tr>
+      <tr><td>—</td><td>—</td><td>下载&lt; 1 Mbps 几乎无影响（AI 流式数据量很小）</td></tr>
+    </tbody>
+  </table>
+
+  <h2>四、常见症状对照</h2>
+
+  <h3>"打字机停顿明显，回答出来一段后突然卡几秒"</h3>
+  <p>
+    典型的<strong>抖动大</strong>症状。CrossNet 测出抖动 &gt; 50 ms 时基本能复现。
+    解法：换时段（深夜抖动通常显著小）或换 ISP / 物理位置（写字楼比家里抖动通常稳定）。
+  </p>
+
+  <h3>"长回答到一半就断了，要点 retry"</h3>
+  <p>
+    可能是<strong>连接被中断</strong>：一种是延迟超过服务端 timeout 阈值（多数 AI 服务设的是 60 秒空闲），
+    另一种是 TCP 连接被中间链路 reset。
+    用 CrossNet 测，如果显示部分海外节点频繁超时，说明你的国际出口当前不稳，建议换时段。
+  </p>
+
+  <h3>"按下回车后等几秒才开始出字"</h3>
+  <p>
+    这是<strong>首字时间（TTFT, Time To First Token）</strong>过长。
+    它由网络 RTT + 服务端排队 + 模型 prefill 三部分组成。
+    如果 CrossNet 测出美西 ping 正常但首字仍慢，问题不在你的网络，而在 AI 服务端排队（高峰期 ChatGPT 经常如此）。
+  </p>
+
+  <h3>"国内大模型不慢，跨境的 AI 全慢"</h3>
+  <p>
+    国内大模型（豆包、文心、通义、Kimi、智谱等）的 API 在国内 IDC，延迟通常 &lt; 50 ms，体验自然完全不同。
+    这不是 ChatGPT 等的"AI 模型本身慢"，而是<strong>跨境网络</strong>导致的。
+  </p>
+
+  <h2>五、提升 AI 工具体验的几个思路</h2>
+  <ol>
+    <li>
+      <strong>挑时段</strong>：深夜 / 清晨用国外 AI 工具体验明显更好，是因为跨境出口更空闲，且美西的服务端用户数也少。
+    </li>
+    <li>
+      <strong>挑工作环境</strong>：家庭宽带的国际出口波动较大，写字楼专线的稳定性通常好得多。
+      CrossNet 在两个地方各测一次，差距常常意外的大。
+    </li>
+    <li>
+      <strong>选支持就近 region 的 AI 服务</strong>：如 Anthropic Claude API 现在有亚洲区域，
+      OpenAI Azure 部署也有日本、新加坡 region；商用部署时选这些区域延迟立减一半。
+    </li>
+    <li>
+      <strong>关闭流式输出</strong>：API 调用时若不需要流式，关闭 stream 模式可以减少对网络抖动的敏感度——
+      慢一点但不会"一卡一卡"，反而对脚本批量调用更稳。
+    </li>
+    <li>
+      <strong>避免超大 prompt</strong>：跨境网络下，把 50K 字 prompt 分批发，比一次性塞 200K 更不容易超时中断。
+    </li>
+  </ol>
+
+  <h2>六、CrossNet 不能解决什么</h2>
+  <p>
+    本工具<strong>只测速</strong>，不提供任何代理 / 加速 / 网络转发服务。
+    如果你的工作高度依赖跨境 AI 工具，体验始终不达标，常规思路是：
+  </p>
+  <ul>
+    <li>评估是否能切换到国内大模型（场景允许的前提下）</li>
+    <li>评估是否能用海外节点的 API（如 Claude Sonnet 的 Tokyo region）</li>
+    <li>咨询专业 IT 顾问，看是否能优化你的网络出口</li>
+  </ul>
+
+  <h2>七、给开发者的额外建议</h2>
+  <p>
+    如果你是在做 AI 应用集成（OpenAI / Anthropic / Google API 调用）：
+  </p>
+  <ul>
+    <li>把 retry 写在客户端而不是服务端：跨境网络断流时客户端重试代价低</li>
+    <li>记录每次请求的 RTT 与 TTFT，用于长期监测网络质量</li>
+    <li>考虑用国内的 AI 网关 / 代理供应商（合规许可范围内），将海外延迟外包出去</li>
+    <li>批量任务用 streaming=false，提升整体吞吐而不是 per-request 体验</li>
+  </ul>
+
+  <p style="font-size: 13px; color: var(--c-text-soft); margin-top: 32px;">
+    本文为 CrossNet 原创内容。文中提到的服务名称归各自公司所有。测速结果仅供参考。
+  </p>
+</Base>

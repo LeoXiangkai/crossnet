@@ -1,0 +1,70 @@
+---
+import Base from "~/layouts/Base.astro";
+---
+<Base
+  title="关于本站"
+  description="CrossNet 跨境网络体检：站点定位、技术栈、测速准确度声明、与 speedtest.cn 的差异。"
+>
+  <h1>关于 CrossNet</h1>
+
+  <h2>这是什么</h2>
+  <p>
+    CrossNet 是一个面向中国用户的"跨境网络体检"工具。它在浏览器里完成：
+    对全球 6 个海外节点（美西 / 日本 / 欧洲 / 东南亚 / 香港）进行延迟与抖动测量，
+    再从全球 CDN 拉一个 25 MB 的测试包测下载带宽，
+    最后给出 6 个常见跨境场景（YouTube / Zoom / 外服游戏 / ChatGPT / Shopify 后台 / 海外网页）的"流畅 / 勉强 / 卡顿"评级。
+  </p>
+
+  <h2>和 speedtest.cn 有什么不同</h2>
+  <p>
+    speedtest.cn 在国内三大运营商（电信 / 联通 / 移动）部署了多节点，
+    专注测试你家宽带与<strong>国内骨干网</strong>之间的速度，结果用来核验"我办的 500 M 套餐到底是不是真的 500 M"。
+  </p>
+  <p>
+    CrossNet 测的是<strong>另一段链路</strong>：你家到海外的真实速度。
+    这两条链路常常差很多——国内 500 Mbps 套餐，跨境实际可能只有几 Mbps，且时段差异巨大。
+    如果你日常使用 YouTube / Gmail / ChatGPT / Steam 国际服 / Shopify 后台 / 跨境视频会议，
+    CrossNet 的结果比 speedtest.cn 更能反映你的真实体验。
+  </p>
+
+  <h2>测速准确度声明</h2>
+  <p>
+    本工具基于浏览器 fetch API，用 <code>performance.now()</code> 测量请求耗时。
+    它不是底层 ICMP ping，而是包含 DNS + TCP + TLS + HTTP 首字节的完整时间。
+    数值会比专业测试工具略大几十毫秒，但<strong>趋势和相对差异是准确的</strong>，
+    适合用来回答"我现在到美西延迟够不够开 Zoom"这类决策性问题。
+  </p>
+  <p>
+    下载测试使用 Cloudflare 的公开 Speed Test endpoint（speed.cloudflare.com），
+    通过其 Anycast 网络分发，反映你访问海外 CDN 的真实下载速度。
+    具体走哪个 Cloudflare 节点取决于你的 ISP 路由，跨境拥塞时段速度会显著降低，这是设计上要呈现的真实数据。
+  </p>
+
+  <h2>技术与数据</h2>
+  <p>
+    站点用 <a href="https://astro.build/" rel="nofollow noopener">Astro</a> 静态生成，
+    部署在 Cloudflare Pages。所有测速逻辑都在你的浏览器本地执行，
+    测速结果<strong>不会发送到我们的服务器</strong>，我们也没有数据库去存这些信息。
+    复制结果时生成的文本块只在你点"复制"时才进入剪贴板。
+  </p>
+
+  <h2>为什么有广告</h2>
+  <p>
+    本站接入了 Google AdSense 广告，用来覆盖域名和带宽成本。
+    我们尽量把广告位放在不打扰主功能的位置，并控制数量。
+    如果你愿意把本站加入 AdBlock 白名单，我们会很感谢。
+  </p>
+
+  <h2>本站不做什么</h2>
+  <p>
+    CrossNet 是一个网络<strong>测速</strong>工具，不提供任何代理、加速、网络转发或类似服务。
+    我们也不在站内推荐这类服务的友情链接。
+    如果你测出延迟很高、想优化跨境体验，请咨询你的网络运营商或专业 IT 顾问。
+  </p>
+
+  <h2>反馈与建议</h2>
+  <p>
+    工具有 bug、想加节点、想加测试场景？
+    请通过 <a href="/contact">联系方式</a> 告诉我们。
+  </p>
+</Base>

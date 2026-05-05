@@ -1,0 +1,308 @@
+---
+import Base from "~/layouts/Base.astro";
+---
+<Base
+  title="CrossNet 跨境网络体检"
+  description="一键测试你家到海外节点的真实网速：YouTube / ChatGPT / 外服游戏 / 跨境视频会议 / Shopify 后台等场景延迟与带宽。纯浏览器测速，无需安装。"
+  wide={true}
+>
+  <div style="max-width: 1080px; margin: 0 auto; padding: 0 4px;">
+
+    <section style="text-align: center; padding: 24px 8px 12px;">
+      <h1>跨境网络体检 · 测你家到海外的真实速度</h1>
+      <p style="font-size: 15px; max-width: 640px; margin: 8px auto 20px;">
+        测美西 / 日本 / 欧洲 / 东南亚 / 香港等 6 个海外节点的延迟与下载带宽，
+        告诉你 YouTube / ChatGPT / 外服游戏 / 跨境视频会议是否流畅。
+      </p>
+      <button id="startBtn" class="btn-primary" type="button">一键开始测速</button>
+      <p style="font-size: 12px; margin-top: 10px;">
+        全程约 30 秒 · 数据全程在浏览器本地，不上传服务器
+      </p>
+    </section>
+
+    <section id="progressSection" style="display: none; max-width: 720px; margin: 16px auto;">
+      <div class="card">
+        <div class="section-label">测试进度</div>
+        <div id="stagePing" class="test-stage">⏳ Ping 海外节点</div>
+        <div id="stageDownload" class="test-stage" style="margin-top: 8px;">⏳ 下载测速</div>
+        <div id="stageInfo" class="test-stage" style="margin-top: 8px;">⏳ 收集网络信息</div>
+      </div>
+    </section>
+
+    <section id="resultsSection" style="display: none; margin-top: 16px;">
+      <div class="card-grid">
+
+        <div class="card">
+          <div class="section-label">国际延迟</div>
+          <div style="display: flex; align-items: baseline; gap: 4px;">
+            <span id="intlAvg" class="metric-big">—</span>
+            <span class="metric-unit">ms 平均</span>
+          </div>
+          <div id="intlNodes" style="margin-top: 12px;"></div>
+          <div class="section-label" style="margin-top: 16px;">国内对照</div>
+          <div id="cnNodes"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-label">海外下载速度</div>
+          <div style="display: flex; align-items: baseline; gap: 4px;">
+            <span id="dlAvg" class="metric-big">—</span>
+            <span class="metric-unit">Mbps 平均</span>
+          </div>
+          <div style="margin-top: 6px; font-size: 13px; color: var(--c-text-soft);">
+            峰值 <span id="dlPeak">—</span> Mbps
+          </div>
+          <div style="margin-top: 12px; font-size: 13px;">
+            <div style="margin-bottom: 4px;">来源：Cloudflare 全球 CDN（Anycast）</div>
+            <div style="color: var(--c-text-soft); font-size: 12px;">
+              10 MB 测试包，反映你访问海外 CDN 的真实下载速度
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-label">网络信息</div>
+          <div id="netInfoBody" style="font-size: 14px;">—</div>
+        </div>
+
+        <div class="card">
+          <div class="section-label">跨境场景评级</div>
+          <div id="scenarios">—</div>
+        </div>
+
+      </div>
+
+      <div style="margin-top: 16px; text-align: center;">
+        <button id="restartBtn" class="btn-primary" type="button" style="margin-right: 8px;">再测一次</button>
+        <button id="copyBtn" class="btn-secondary" type="button">复制结果文本</button>
+      </div>
+
+      <div style="max-width: 720px; margin: 24px auto 0; font-size: 13px; color: var(--c-text-soft); padding: 0 8px;">
+        <h2 style="font-size: 15px;">怎么读这些数字</h2>
+        <ul>
+          <li><strong>延迟（ms）</strong>：从你点击到对方响应的时间。50 ms 以下感觉极顺，200 ms 以上视频通话开始能感觉到"对话错开"。</li>
+          <li><strong>抖动（jitter）</strong>：多次延迟的波动幅度。抖动越大，实时通信（语音 / 游戏）越卡。</li>
+          <li><strong>下载带宽（Mbps）</strong>：每秒能下载的位数。1080p 视频通常需要 5 Mbps，4K 需要 25 Mbps。</li>
+          <li>本工具不测国内三网速度（那是 <a href="https://www.speedtest.cn" rel="nofollow noopener">speedtest.cn</a> 的事），专测<strong>跨境链路</strong>。</li>
+        </ul>
+        <p style="margin-top: 12px;">
+          想了解为什么国际链路会慢？看
+          <a href="/guides/international-link-explained">跨境网速为什么慢的科普</a>。
+          想看具体场景诊断？看
+          <a href="/guides/youtube-buffering-why">YouTube 卡顿排查</a>、
+          <a href="/guides/chatgpt-slow-cn">ChatGPT 慢的诊断</a>、
+          <a href="/guides/cross-border-meeting">跨境视频会议优化</a>、
+          <a href="/guides/gaming-international-server">外服游戏延迟优化</a>。
+        </p>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    import {
+      PING_NODES,
+      pingMedian,
+      downloadSpeed,
+      fetchNetInfo,
+      scoreScenarios,
+      type PingResult,
+      type DownloadResult,
+      type NetInfo,
+    } from "~/lib/speedtest";
+
+    const $ = <T extends HTMLElement = HTMLElement>(id: string): T =>
+      document.getElementById(id) as T;
+
+    const startBtn = $<HTMLButtonElement>("startBtn");
+    const restartBtn = $<HTMLButtonElement>("restartBtn");
+    const copyBtn = $<HTMLButtonElement>("copyBtn");
+    const progressSection = $("progressSection");
+    const resultsSection = $("resultsSection");
+
+    let lastResults: {
+      pings: PingResult[];
+      download: DownloadResult | null;
+      info: NetInfo;
+    } | null = null;
+
+    function setStage(id: string, status: "wait" | "active" | "done" | "fail", text: string) {
+      const el = $(id);
+      el.className = "test-stage";
+      if (status === "active") el.classList.add("active");
+      if (status === "done") el.classList.add("done");
+      const icon =
+        status === "active" ? '<span class="spinner" style="margin-right: 8px;"></span>' :
+        status === "done" ? "✓ " :
+        status === "fail" ? "✗ " : "⏳ ";
+      el.innerHTML = `${icon}${text}`;
+    }
+
+    function renderPings(results: PingResult[]) {
+      const intl = results.filter((r) => r.node.scope === "international");
+      const cn = results.filter((r) => r.node.scope === "domestic");
+      const validIntl = intl.filter((r) => r.median > 0);
+      const intlAvg =
+        validIntl.length === 0
+          ? NaN
+          : validIntl.reduce((s, r) => s + r.median, 0) / validIntl.length;
+      $("intlAvg").textContent = isFinite(intlAvg) ? intlAvg.toFixed(0) : "—";
+
+      const renderNode = (r: PingResult, dim = false): string => {
+        const v = r.median > 0
+          ? `${r.median.toFixed(0)} <span style="font-size:12px;color:var(--c-text-soft);">±${r.jitter.toFixed(0)}</span>`
+          : '<span class="badge bad">超时</span>';
+        return `<div class="node-row${dim ? " dim" : ""}">
+          <span class="node-name">${r.node.name}</span>
+          <span class="node-value">${v}${r.median > 0 ? ' <span style="font-size:12px;color:var(--c-text-soft);">ms</span>' : ""}</span>
+        </div>`;
+      };
+
+      $("intlNodes").innerHTML = intl.map((r) => renderNode(r)).join("");
+      $("cnNodes").innerHTML = cn.map((r) => renderNode(r, true)).join("");
+    }
+
+    function renderDownload(d: DownloadResult | null) {
+      if (!d) {
+        $("dlAvg").textContent = "—";
+        $("dlPeak").textContent = "—";
+        return;
+      }
+      $("dlAvg").textContent = d.avgMbps.toFixed(1);
+      $("dlPeak").textContent = d.peakMbps.toFixed(1);
+    }
+
+    function renderInfo(info: NetInfo) {
+      const lines: string[] = [];
+      if (info.ip) {
+        lines.push(`<div><span style="color:var(--c-text-soft);font-size:12px;">出口 IP</span><br><strong>${info.ip}</strong></div>`);
+      }
+      if (info.org || info.country) {
+        const region = [info.country, info.city].filter(Boolean).join(" · ");
+        lines.push(`<div style="margin-top:8px;"><span style="color:var(--c-text-soft);font-size:12px;">出口区域 / ISP</span><br><strong>${region || "未知"}</strong>${info.org ? `<br><span style="font-size:12px;color:var(--c-text-soft);">${info.org}</span>` : ""}</div>`);
+      } else if (info.failed) {
+        lines.push(`<div><span style="color:var(--c-text-soft);">网络信息查询失败（不影响测速）</span></div>`);
+      }
+      if (info.effectiveType || info.connectionType) {
+        const c = [info.connectionType, info.effectiveType].filter(Boolean).join(" / ");
+        lines.push(`<div style="margin-top:8px;"><span style="color:var(--c-text-soft);font-size:12px;">连接类型</span><br><strong>${c}</strong>${info.downlink ? ` <span style="font-size:12px;color:var(--c-text-soft);">≈ ${info.downlink} Mbps</span>` : ""}</div>`);
+      }
+      $("netInfoBody").innerHTML = lines.join("") || "—";
+    }
+
+    function renderScenarios(pings: PingResult[], dl: DownloadResult | null) {
+      const verdicts = scoreScenarios(pings, dl);
+      $("scenarios").innerHTML = verdicts
+        .map((v) => {
+          const badgeText = v.status === "ok" ? "流畅" : v.status === "warn" ? "勉强" : "卡顿";
+          return `<div class="scenario-row">
+            <div>
+              <div class="name">${v.name}</div>
+              <div class="reason">${v.reason}</div>
+            </div>
+            <span class="badge ${v.status}">${badgeText}</span>
+          </div>`;
+        })
+        .join("");
+    }
+
+    async function runTest() {
+      startBtn.disabled = true;
+      startBtn.textContent = "测试中...";
+      progressSection.style.display = "block";
+      resultsSection.style.display = "none";
+      setStage("stagePing", "active", "Ping 海外节点中（每节点采样 10 次取中位数）");
+      setStage("stageDownload", "wait", "下载测速");
+      setStage("stageInfo", "wait", "收集网络信息");
+
+      // 1. Ping 全部节点（并发）
+      let doneCount = 0;
+      const total = PING_NODES.length;
+      const pings = await Promise.all(
+        PING_NODES.map(async (n) => {
+          const r = await pingMedian(n);
+          doneCount++;
+          setStage("stagePing", "active", `Ping 节点 ${doneCount}/${total}`);
+          return r;
+        }),
+      );
+      setStage("stagePing", "done", `Ping 完成（${pings.filter((p) => p.median > 0).length}/${total} 节点可达）`);
+      renderPings(pings);
+      resultsSection.style.display = "block";
+
+      // 2. 下载测速
+      setStage("stageDownload", "active", "下载测速中（10 MB）");
+      let dl: DownloadResult | null = null;
+      try {
+        dl = await downloadSpeed(10_000_000, 25_000, (received) => {
+          const mb = (received / 1_000_000).toFixed(1);
+          setStage("stageDownload", "active", `下载测速中 · 已接收 ${mb} MB`);
+        });
+        setStage("stageDownload", "done", `下载完成（${dl.avgMbps.toFixed(1)} Mbps）`);
+      } catch (e) {
+        const msg = (e as Error)?.message ?? "节点可能不可达";
+        setStage("stageDownload", "fail", `下载测速失败（${msg}）`);
+      }
+      renderDownload(dl);
+
+      // 3. 网络信息
+      setStage("stageInfo", "active", "查询网络信息");
+      const info = await fetchNetInfo();
+      setStage("stageInfo", "done", "网络信息已获取");
+      renderInfo(info);
+
+      // 4. 场景评级
+      renderScenarios(pings, dl);
+
+      lastResults = { pings, download: dl, info };
+      startBtn.disabled = false;
+      startBtn.textContent = "一键开始测速";
+    }
+
+    function buildResultText(): string {
+      if (!lastResults) return "";
+      const { pings, download, info } = lastResults;
+      const lines: string[] = ["[CrossNet 跨境网络体检结果]"];
+      lines.push("");
+      lines.push("== 国际延迟 ==");
+      pings.filter((p) => p.node.scope === "international").forEach((p) => {
+        lines.push(`  ${p.node.name}: ${p.median > 0 ? `${p.median.toFixed(0)} ms (±${p.jitter.toFixed(0)})` : "超时"}`);
+      });
+      lines.push("");
+      lines.push("== 国内对照 ==");
+      pings.filter((p) => p.node.scope === "domestic").forEach((p) => {
+        lines.push(`  ${p.node.name}: ${p.median > 0 ? `${p.median.toFixed(0)} ms` : "超时"}`);
+      });
+      if (download) {
+        lines.push("");
+        lines.push(`== 海外下载 ==`);
+        lines.push(`  平均: ${download.avgMbps.toFixed(1)} Mbps`);
+        lines.push(`  峰值: ${download.peakMbps.toFixed(1)} Mbps`);
+      }
+      if (info.ip) {
+        lines.push("");
+        lines.push(`== 出口信息 ==`);
+        lines.push(`  IP: ${info.ip}`);
+        if (info.org) lines.push(`  ISP: ${info.org}`);
+        if (info.country) lines.push(`  位置: ${info.country} ${info.city ?? ""}`);
+      }
+      lines.push("");
+      lines.push(`生成于 ${new Date().toLocaleString("zh-CN")} · https://crossnet.pages.dev`);
+      return lines.join("\n");
+    }
+
+    startBtn.addEventListener("click", () => void runTest());
+    restartBtn.addEventListener("click", () => void runTest());
+    copyBtn.addEventListener("click", async () => {
+      const text = buildResultText();
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = "已复制 ✓";
+        setTimeout(() => (copyBtn.textContent = "复制结果文本"), 1500);
+      } catch {
+        copyBtn.textContent = "复制失败";
+      }
+    });
+  </script>
+
+</Base>

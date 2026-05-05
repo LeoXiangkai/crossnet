@@ -1,0 +1,150 @@
+---
+import Base from "~/layouts/Base.astro";
+---
+<Base
+  title="外服游戏延迟测试与优化（Steam / Epic / PSN / Origin）"
+  description="为什么外服 FPS / MOBA 总是 200+ ping、动作飘？教你用 CrossNet 量化延迟，理解游戏服务器选择，给出实用调优清单。"
+>
+  <h1>外服游戏延迟测试与优化</h1>
+  <p style="color: var(--c-text-soft); font-size: 14px;">
+    阅读时间约 7 分钟。适用于 Steam、Epic Games、PSN、Origin、Battle.net、Riot 等主流海外游戏平台。
+  </p>
+
+  <h2>一、不同游戏类型对延迟的容忍度</h2>
+  <table style="margin: 12px 0;">
+    <thead>
+      <tr><th>游戏类型</th><th>极致体验</th><th>能玩</th><th>明显劣势</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>FPS（CS、Apex、Valorant）</td><td>&lt; 30 ms</td><td>&lt; 80 ms</td><td>&gt; 100 ms</td></tr>
+      <tr><td>MOBA（Dota 2、LoL）</td><td>&lt; 50 ms</td><td>&lt; 100 ms</td><td>&gt; 150 ms</td></tr>
+      <tr><td>格斗（街霸、铁拳）</td><td>&lt; 50 ms</td><td>&lt; 80 ms</td><td>&gt; 100 ms</td></tr>
+      <tr><td>动作 / RPG（怪物猎人、艾尔登法环）</td><td>&lt; 100 ms</td><td>&lt; 200 ms</td><td>&gt; 300 ms</td></tr>
+      <tr><td>RTS / 回合制 / 卡牌（炉石、Civ）</td><td>&lt; 200 ms</td><td>&lt; 500 ms</td><td>&gt; 1000 ms</td></tr>
+      <tr><td>MMO / 农场 / 模拟（FFXIV、星露谷）</td><td>&lt; 100 ms</td><td>&lt; 300 ms</td><td>&gt; 500 ms</td></tr>
+    </tbody>
+  </table>
+  <p>
+    国内玩家打外服游戏，物理延迟下限大约是：到日服 50-80 ms，到美西 150-200 ms，到欧服 250-300 ms。
+    这是光速决定的，无解。
+  </p>
+
+  <h2>二、用 CrossNet 看你能玩哪个区</h2>
+  <p>
+    打开 <a href="/">CrossNet 主页</a>跑一次完整测速，对照下表判断：
+  </p>
+  <table style="margin: 12px 0;">
+    <thead>
+      <tr><th>区域</th><th>对应游戏服务器</th><th>本工具看哪个节点</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>日服 / 韩服</td><td>FFXIV 日、PSN 日、原神日服、街霸 6 亚服</td><td>日本 Amazon</td></tr>
+      <tr><td>港服 / 台服</td><td>PSN 港、Steam 香港加速节点</td><td>香港 HKJC</td></tr>
+      <tr><td>新加坡 / 东南亚服</td><td>Apex 新加坡服、Valorant 新加坡服</td><td>东南亚 Shopee</td></tr>
+      <tr><td>美西服</td><td>Steam 美服、PSN 美服、Apex 美西服、Battle.net 美洲</td><td>美西 Cloudflare</td></tr>
+      <tr><td>欧服</td><td>欧服 LoL、Battle.net 欧洲、Steam 欧服</td><td>欧洲 BBC（仅做大致参考）</td></tr>
+    </tbody>
+  </table>
+  <p>
+    比如你测到日本节点 60 ms，能玩 FFXIV 日服；测到美西节点 200 ms，FPS 可玩但难拿优势，MOBA 勉强。
+  </p>
+
+  <h2>三、抖动是 FPS 玩家最大的敌人</h2>
+  <p>
+    平均 80 ms ping 但抖动 30 ms 的网络，FPS 体验<strong>远差于</strong>平均 120 ms 但抖动 5 ms 的网络。
+    原因是：
+  </p>
+  <ul>
+    <li>FPS 服务端按帧（每 64 / 128 tick）同步状态，要求每帧数据准点到达</li>
+    <li>抖动 = 数据"晚到 / 提前到"的不确定性，会让客户端预测插值频繁出错</li>
+    <li>体感就是"准心明明对着对方头但子弹打偏""走位飘""被一枪秒了但回放看自己根本没动"</li>
+  </ul>
+  <p>
+    这就是为什么 CrossNet 在结果卡片里把抖动当成跟延迟同等重要的指标。
+  </p>
+
+  <h2>四、丢包率（本工具不直接测，但可以推断）</h2>
+  <p>
+    丢包对游戏的影响比抖动还致命：丢一个包游戏就要等下一个，相当于瞬间几百毫秒延迟。
+    本工具浏览器里测不准 UDP 丢包，但可以从 ping 失败次数间接判断：
+  </p>
+  <ul>
+    <li>10 次 ping 全成功：丢包率几乎为 0</li>
+    <li>10 次中 1-2 次显示"超时"：丢包率约 10-20%，FPS 已经会有明显问题</li>
+    <li>10 次中 ≥ 3 次超时：网络当前不适合任何实时游戏，换时段</li>
+  </ul>
+  <p>
+    游戏内一般可以打开网络统计（Steam Overlay 或游戏内 -netgraph），看 packet loss 字段，那是更准确的实时丢包数据。
+  </p>
+
+  <h2>五、Steam 下载与游戏对战的区别</h2>
+  <p>
+    很多玩家有一个误解：Steam 下载快 = 游戏体验好。其实是两件事：
+  </p>
+  <ul>
+    <li><strong>Steam 下载</strong>主要靠 CDN，可以选香港 / 日本 / 新加坡 节点，国内用户下载几十 MB/s 不奇怪</li>
+    <li><strong>游戏对战</strong>是 UDP 实时通信，要直连游戏服务器，物理位置决定延迟</li>
+  </ul>
+  <p>
+    所以 Steam 下载 50 MB/s 的人，打 Apex 美西服一样可能 200 ms，是正常的。
+  </p>
+
+  <h2>六、可以做的优化</h2>
+  <ol>
+    <li>
+      <strong>选最近的官方区域</strong>：能玩日服就别打美西；能打港服就别打欧服。
+      多数游戏支持手动选区，差几十毫秒就是天差地别。
+    </li>
+    <li>
+      <strong>有线代替 Wi-Fi</strong>：游戏机 / PC 一定插网线。Wi-Fi 抖动通常 20-50 ms，有线 1-5 ms。
+    </li>
+    <li>
+      <strong>路由器升级</strong>：百元级老路由器在多设备并发下会显著放大游戏抖动，
+      千元级 Wi-Fi 6 路由 + 网线，主机延迟可以稳定。
+    </li>
+    <li>
+      <strong>关闭 P2P 上传 / 网盘同步</strong>：上行带宽被占满会让所有 UDP 包排队，游戏延迟陡增。
+    </li>
+    <li>
+      <strong>避开晚高峰</strong>：跨境游戏对网络拥塞极度敏感，
+      19:00-23:00 经常是"打不动美西"的窗口，深夜或清晨好得多。
+    </li>
+    <li>
+      <strong>QoS 路由</strong>：高端路由器可以给游戏机 / PC 设置流量优先级，避免家里其他设备干扰。
+    </li>
+    <li>
+      <strong>游戏机有线时关闭蓝牙手柄延迟</strong>：手柄回报率本身就 8-16 ms，蓝牙时再叠加几十 ms。
+      认真打 FPS 选有线手柄。
+    </li>
+  </ol>
+
+  <h2>七、长期监测建议</h2>
+  <p>
+    重度玩家可以养成两个习惯：
+  </p>
+  <ul>
+    <li>
+      <strong>每周固定时段用 CrossNet 测一次</strong>：记录到日 / 港 / 美西的 ping 与抖动趋势。
+      网络出口质量会随 ISP 维护、海缆状态变化，长期数据帮你提前发现"最近网络变差了"。
+    </li>
+    <li>
+      <strong>游戏内开启 ping / loss 显示</strong>：CS 用 <code>net_graph 1</code>、Apex 用游戏内设置打开 perf overlay。
+      实时看到丢包就立刻换图换服。
+    </li>
+  </ul>
+
+  <h2>八、CrossNet 不能解决什么</h2>
+  <p>
+    本工具只测速，不卖也不推荐任何"游戏加速"服务。
+    如果你测出延迟稳定高、运营商出口确实差，常规思路是：
+  </p>
+  <ul>
+    <li>评估能否换 ISP（电信 / 移动 / 联通 国际出口质量在不同地区差异很大）</li>
+    <li>评估能否选游戏的就近 region（日 / 港 / 新加坡而不是美西）</li>
+    <li>咨询专业 IT 顾问，看是否有合规的网络优化方案</li>
+  </ul>
+
+  <p style="font-size: 13px; color: var(--c-text-soft); margin-top: 32px;">
+    本文为 CrossNet 原创内容。文中提到的游戏与平台名称归各自公司所有。测速结果仅供参考。
+  </p>
+</Base>
