@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://crossnet.pages.dev/sitemap-index.xml
+Sitemap: https://crossnet-esf.pages.dev/sitemap-index.xml

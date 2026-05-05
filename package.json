@@ -7,7 +7,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "ship": "pnpm build && wrangler pages deploy dist --project-name=crossnet --branch=main --commit-message=ascii --commit-hash=$(git rev-parse HEAD)"
   },
   "dependencies": {
     "astro": "4.16.19",
